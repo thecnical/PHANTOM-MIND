@@ -1,0 +1,109 @@
+version: '3.8'
+
+services:
+  phantom-brain:
+    build:
+      context: ./backend
+      dockerfile: ../infra/Dockerfile.backend
+    container_name: phantom-mind-brain
+    ports:
+      - "8000:8000"
+    environment:
+      - CLAUDE_API_KEY=${CLAUDE_API_KEY:-}
+      - REDIS_URL=redis://redis:6379/0
+      - POSTGRES_URL=postgresql://phantom_user:phantom_password@postgres:5432/phantom_mind
+      - TEMPORAL_DELAY_SECONDS=480
+      - PHANTOM_MODE=active
+      - LOG_LEVEL=INFO
+      - MAX_CONCURRENT_ATTACKERS=100
+    volumes:
+      - ./backend:/app
+      - ./logs:/app/logs
+    networks:
+      - phantom-net
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  redis:
+    image: redis:7-alpine
+    container_name: phantom-mind-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+      - ./infra/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    command: redis-server /usr/local/etc/redis/redis.conf
+    networks:
+      - phantom-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: phantom-mind-postgres
+    environment:
+      - POSTGRES_USER=phantom_user
+      - POSTGRES_PASSWORD=phantom_password
+      - POSTGRES_DB=phantom_mind
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - phantom-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U phantom_user -d phantom_mind"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../infra/Dockerfile.frontend
+    container_name: phantom-mind-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+      - VITE_WS_URL=ws://localhost:8000
+    networks:
+      - phantom-net
+    depends_on:
+      - phantom-brain
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: phantom-mind-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - phantom-net
+    depends_on:
+      - phantom-brain
+      - frontend
+    restart: unless-stopped
+
+networks:
+  phantom-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:

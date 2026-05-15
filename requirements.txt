@@ -1,0 +1,58 @@
+# PHANTOM MIND v6.0 - Enterprise Autonomous Intelligence Edition
+# Python Dependencies
+
+# Core Framework
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+pydantic==2.5.0
+pydantic-settings==2.1.0
+
+# Database
+asyncpg==0.29.0
+sqlalchemy[asyncio]==2.0.23
+alembic==1.13.0
+
+# Caching
+redis==5.0.1
+aioredis==2.0.1
+
+# AI/ML - Grok AI (xAI) uses OpenAI-compatible API via httpx
+httpx==0.25.2
+
+# Threat Intelligence
+mitreattack-stix2==4.1.0
+stix2==3.0.1
+
+# PDF Generation
+weasyprint==62.3
+
+# Scheduling
+apscheduler==3.10.4
+
+# Authentication
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-multipart==0.0.6
+pyjwt==2.8.0
+
+# Utilities
+loguru==0.7.2
+python-dotenv==1.0.0
+pyyaml==6.0.1
+
+# Rate Limiting
+slowapi==0.1.9
+
+# Testing
+pytest==7.4.3
+pytest-asyncio==0.21.1
+pytest-cov==4.1.0
+
+# WebSocket
+websockets==12.0.27.2
+
+# Security
+cryptography==41.0.7
+
+# SIEM Integration (legacy - aiohttp preferred)
+aiohttp==3.9.1
